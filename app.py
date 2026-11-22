@@ -5,12 +5,25 @@ from pathlib import Path
 
 import numpy as np
 from flask import Flask, Response, jsonify, render_template, request
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import modelo
 from parametros import CAMPANIA, EPOCA, EPOCAS, GENERALES, validar_parametros
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+
+# Detrás del proxy del servicio de alojamiento, toma la dirección real del visitante
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+# Límite de peticiones por visitante para evitar abusos; si varios usan la misma red (por ejemplo un aula),
+# comparten el límite, por eso los valores son generosos
+limitador = Limiter(get_remote_address, app=app, storage_uri="memory://")
+LIMITE_SIMULAR = "60 per minute; 600 per hour"
+LIMITE_ESCENARIOS = "20 per minute; 200 per hour"
+LIMITE_DESCARGAR = "30 per minute; 300 per hour"
 
 ZONA_POR_DEFECTO = "altiplano_referencia"
 
@@ -117,6 +130,7 @@ def api_parametros():
 
 
 @app.post("/api/simular")
+@limitador.limit(LIMITE_SIMULAR)
 def api_simular():
     zona, par, error = leer_parametros()
     if error:
@@ -140,6 +154,7 @@ def api_simular():
 
 
 @app.post("/api/escenarios")
+@limitador.limit(LIMITE_ESCENARIOS)
 def api_escenarios():
     zona, par, error = leer_parametros()
     if error:
@@ -158,6 +173,7 @@ def api_escenarios():
 
 
 @app.post("/api/descargar")
+@limitador.limit(LIMITE_DESCARGAR)
 def api_descargar():
     """Resultados por año en CSV (separador ; y coma decimal, para abrirlo directamente en Excel en español)."""
     zona, par, error = leer_parametros()
@@ -184,6 +200,11 @@ def api_descargar():
 @app.errorhandler(413)
 def demasiado_grande(_):
     return error_json("La petición es demasiado grande.", 413)
+
+
+@app.errorhandler(429)
+def demasiadas_peticiones(_):
+    return error_json("Se hicieron demasiadas simulaciones seguidas. Espere un momento e intente de nuevo.", 429)
 
 
 if __name__ == "__main__":
