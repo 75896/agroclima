@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block titulo %}Simulador · Riesgo agroclimático La Paz{% endblock %}
+
+{% block contenido %}
+<div id="app-simulador"
+     data-url-zonas="{{ url_for('api_zonas') }}"
+     data-url-parametros="{{ url_for('api_parametros') }}"
+     data-url-simular="{{ url_for('api_simular') }}"
+     data-url-escenarios="{{ url_for('api_escenarios') }}"
+     data-url-descargar="{{ url_for('api_descargar') }}">
+
+  <h1>Simulador</h1>
+
+  <div id="avisos" class="aviso aviso-importante" role="note"></div>
+
+  <section class="panel" aria-labelledby="titulo-configuracion">
+    <h2 id="titulo-configuracion">1. Elija la zona</h2>
+
+    <div class="campo">
+      <label for="zona">Zona</label>
+      <select id="zona"></select>
+      <p id="fuente-zona" class="nota"></p>
+    </div>
+
+    <fieldset class="modo">
+      <legend>Modo de uso</legend>
+      <label><input type="radio" name="modo" id="modo-simple" value="simple" checked> Simple</label>
+      <label><input type="radio" name="modo" id="modo-avanzado" value="avanzado"> Avanzado (técnicos)</label>
+    </fieldset>
+
+    <section id="panel-avanzado" class="subpanel" hidden aria-labelledby="titulo-avanzado">
+      <h3 id="titulo-avanzado">Parámetros del modelo</h3>
+      <p class="nota">Los valores iniciales son los de la zona elegida. Los resultados dependen de estos valores: si se cambian sin una base de datos que los respalde, el resultado deja de representar una zona real.</p>
+
+      <fieldset>
+        <legend>Parámetros generales</legend>
+        <div id="campos-generales" class="rejilla-campos"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Parámetros por época</legend>
+        <p class="nota">Seca: mayo a septiembre. Transición: octubre, noviembre y abril. Lluviosa: diciembre a marzo.</p>
+        <div class="tabla-scroll">
+          <table id="tabla-epoca">
+            <thead>
+              <tr><th scope="col">Parámetro</th><th scope="col">Seca</th><th scope="col">Transición</th><th scope="col">Lluviosa</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </fieldset>
+
+      <button type="button" id="btn-restablecer" class="boton secundario">Restablecer valores de la zona</button>
+    </section>
+
+    <div class="acciones">
+      <button type="button" id="btn-simular" class="boton">Simular</button>
+      <button type="button" id="btn-escenarios" class="boton secundario">Comparar escenarios</button>
+      <button type="button" id="btn-descargar" class="boton secundario">Descargar resultados (CSV)</button>
+    </div>
+
+    <p id="cargando" class="nota" role="status" hidden>Simulando, por favor espere…</p>
+    <div id="errores" class="aviso aviso-error" role="alert" hidden></div>
+  </section>
+
+  <section id="resultados" class="panel" aria-labelledby="titulo-resultados" aria-live="polite" hidden>
+    <h2 id="titulo-resultados">2. Resultados</h2>
+    <p id="info-corrida" class="nota"></p>
+
+    <div class="tarjetas">
+      <article class="tarjeta destacada">
+        <h3>Años críticos</h3>
+        <p class="cifra" id="res-criticos">—</p>
+        <p id="res-criticos-texto"></p>
+      </article>
+      <article class="tarjeta">
+        <h3>Índice de riesgo promedio</h3>
+        <p class="cifra" id="res-ir">—</p>
+        <p>Proporción de los días de la campaña con sequía o con exceso de humedad.</p>
+      </article>
+    </div>
+
+    <h3>Una campaña promedio</h3>
+    <p class="nota">Días de la campaña (1 de octubre al 30 de abril) en cada condición.</p>
+    <div class="semaforo">
+      <div class="semaforo-item sequia"><span class="semaforo-nombre">Sequía</span><span class="cifra" id="res-ns">—</span><span class="semaforo-detalle">días</span></div>
+      <div class="semaforo-item favorable"><span class="semaforo-nombre">Favorable</span><span class="cifra" id="res-nf">—</span><span class="semaforo-detalle">días</span></div>
+      <div class="semaforo-item exceso"><span class="semaforo-nombre">Exceso de humedad</span><span class="cifra" id="res-ne">—</span><span class="semaforo-detalle">días</span></div>
+    </div>
+
+    <figure>
+      <div id="grafico-histograma" class="grafico" role="img" aria-label="Distribución del índice de riesgo en los años simulados"></div>
+      <figcaption>Cuántos de los años simulados tuvieron cada nivel de riesgo. La línea marca el umbral desde el cual un año se considera crítico.</figcaption>
+    </figure>
+
+    <figure>
+      <div id="grafico-anio" class="grafico" role="img" aria-label="Lluvia diaria, agua del suelo y condición de cada día en un año simulado"></div>
+      <figcaption>Un año simulado como ejemplo: lluvia diaria, agua almacenada en el suelo y condición de cada día de la campaña. Es solo uno de los años posibles, no un pronóstico.</figcaption>
+    </figure>
+
+    <details class="ayuda">
+      <summary>¿Cómo leer estos resultados?</summary>
+      <ul>
+        <li><strong>Años simulados:</strong> el programa genera muchos años posibles de clima y evalúa cada uno.</li>
+        <li><strong>Día de sequía:</strong> el agua del suelo baja de la mitad de lo que el suelo puede guardar, y el cultivo empieza a sufrir falta de agua.</li>
+        <li><strong>Día de exceso de humedad:</strong> el suelo está lleno y el agua sobrante se pierde.</li>
+        <li><strong>Día favorable:</strong> el agua del suelo está entre ambos extremos.</li>
+        <li><strong>Índice de riesgo:</strong> proporción de los días de la campaña que fueron de sequía o de exceso.</li>
+        <li><strong>Año crítico:</strong> año cuyo índice de riesgo supera el umbral elegido (0,70 por defecto, es decir, más del 70 % de los días con sequía o exceso).</li>
+        <li><strong>Lo que no se evalúa:</strong> heladas, granizo y rendimiento del cultivo.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="escenarios" class="panel" aria-labelledby="titulo-escenarios" aria-live="polite" hidden>
+    <h2 id="titulo-escenarios">3. Comparación de escenarios</h2>
+    <p class="nota">Se compara un año más lluvioso y uno más seco que el escenario base: se baja o se sube en 0,10 la probabilidad de día seco en las épocas de transición y lluviosa.</p>
+
+    <div class="tabla-scroll">
+      <table id="tabla-escenarios">
+        <thead>
+          <tr>
+            <th scope="col">Escenario</th>
+            <th scope="col">Días de sequía</th>
+            <th scope="col">Días favorables</th>
+            <th scope="col">Días de exceso</th>
+            <th scope="col">Índice de riesgo promedio</th>
+            <th scope="col">Años críticos</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <figure>
+      <div id="grafico-escenarios" class="grafico" role="img" aria-label="Días de sequía, favorables y de exceso en cada escenario"></div>
+      <figcaption>Días promedio de la campaña en cada condición, según el escenario.</figcaption>
+    </figure>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/simulador.js') }}" defer></script>
+{% endblock %}

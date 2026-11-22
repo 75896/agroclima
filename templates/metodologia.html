@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block titulo %}Metodología · Riesgo agroclimático La Paz{% endblock %}
+
+{% block contenido %}
+<h1>Metodología y limitaciones</h1>
+<p class="destacado">Descripción del modelo de simulación que usa esta página, para técnicos que quieran revisarlo o citarlo.</p>
+
+<section>
+  <h2>1. Qué es el modelo</h2>
+  <p>Es un modelo de simulación dinámico y estocástico, con paso diario. Simula un año de 365 días que comienza el 1 de septiembre, de modo que la campaña agrícola (1 de octubre al 30 de abril, {{ dias_campania }} días) queda completa dentro del año. Se compone de tres partes: el <strong>clima</strong> (genera lluvia, temperatura, humedad relativa y viento de cada día), el <strong>suelo</strong> (acumula y pierde agua) y la <strong>evaluación</strong> (clasifica cada día y resume el año). Sigue la metodología clásica de modelos de sistemas (Zeigler, 1988) y el balance de agua de un solo depósito de la FAO (Allen et al., 1998).</p>
+  <p>El año se repite K veces con números aleatorios distintos. Con los resultados de todos los años se calculan los indicadores de riesgo.</p>
+</section>
+
+<section>
+  <h2>2. Épocas del año</h2>
+  <p>Los parámetros del clima son constantes dentro de cada época.</p>
+  <div class="tabla-scroll">
+    <table>
+      <thead><tr><th scope="col">Época</th><th scope="col">Meses</th><th scope="col">Días del año simulado (1 = 1 de septiembre)</th></tr></thead>
+      <tbody>
+        <tr><td>Seca</td><td>Mayo a septiembre</td><td>1 a 30 y 243 a 365</td></tr>
+        <tr><td>Transición</td><td>Octubre, noviembre y abril</td><td>31 a 91 y 213 a 242</td></tr>
+        <tr><td>Lluviosa</td><td>Diciembre a marzo</td><td>92 a 212</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>3. Variables meteorológicas</h2>
+  <p>Las cuatro variables se generan a partir de números uniformes en (0, 1) y son independientes entre sí y de un día a otro.</p>
+  <div class="tabla-scroll">
+    <table>
+      <thead><tr><th scope="col">Variable</th><th scope="col">Distribución</th><th scope="col">Cómo se genera</th></tr></thead>
+      <tbody>
+        <tr><td>Precipitación (mm)</td><td>Mixta: con probabilidad p<sub>0</sub> el día es seco; en los días húmedos, gamma (α<sub>P</sub>, β<sub>P</sub>)</td><td>Transformada inversa de la acumulada mixta, con un número uniforme</td></tr>
+        <tr><td>Temperatura media (°C)</td><td>Normal (μ<sub>T</sub>, σ<sub>T</sub>)</td><td>Convolución: μ<sub>T</sub> + (suma de 12 uniformes − 6) · σ<sub>T</sub></td></tr>
+        <tr><td>Humedad relativa (%)</td><td>Beta (α<sub>H1</sub>, α<sub>H2</sub>) escalada a 0–100</td><td>Inversa de la acumulada beta, calculada numéricamente</td></tr>
+        <tr><td>Velocidad del viento (km/h)</td><td>Weibull (α<sub>V</sub>, β<sub>V</sub>)</td><td>V = β<sub>V</sub> · [−ln(1 − R)]<sup>1/α<sub>V</sub></sup></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>4. Demanda evaporativa y balance de agua</h2>
+  <p>La demanda evaporativa del día depende de la temperatura, el viento y la humedad relativa:</p>
+  <p class="ecuacion">e<sub>s</sub>(T) = 0,6108 · exp( 17,27 · T / (T + 237,3) )</p>
+  <p class="ecuacion">D<sub>t</sub> = (a + b · V<sub>t</sub>) · e<sub>s</sub>(T<sub>t</sub>) · (1 − H<sub>t</sub> / 100)</p>
+  <p>El suelo se representa como un solo depósito de capacidad <var>C</var>. El agua almacenada sube con la lluvia y baja con la demanda, sin superar <var>C</var> ni bajar de cero; el agua que no cabe se pierde como drenaje:</p>
+  <p class="ecuacion">S<sub>t</sub> = mín( C, máx( 0, S<sub>t−1</sub> + P<sub>t</sub> − D<sub>t</sub> ) )</p>
+  <p class="ecuacion">Dr<sub>t</sub> = máx( 0, S<sub>t−1</sub> + P<sub>t</sub> − D<sub>t</sub> − C )</p>
+</section>
+
+<section>
+  <h2>5. Clasificación de los días e indicadores</h2>
+  <p>El umbral de estrés hídrico se obtiene del concepto de agua fácilmente disponible de la FAO: <span class="ecuacion-en-linea">S* = (1 − p) · C</span>. Cada día de la campaña se clasifica así:</p>
+  <ul>
+    <li><strong>Exceso</strong> si hay drenaje (Dr<sub>t</sub> &gt; 0).</li>
+    <li><strong>Sequía</strong> si no hay drenaje y S<sub>t</sub> &lt; S*.</li>
+    <li><strong>Favorable</strong> en los demás casos.</li>
+  </ul>
+  <p>Para cada año simulado, N<sub>S</sub>, N<sub>E</sub> y N<sub>F</sub> son los días de sequía, exceso y favorables dentro de la campaña. Los indicadores son:</p>
+  <p class="ecuacion">IR = (N<sub>S</sub> + N<sub>E</sub>) / {{ dias_campania }}</p>
+  <p class="ecuacion">ĪR = (1 / K) · Σ IR<sup>(k)</sup> &nbsp;&nbsp;&nbsp; P<sub>c</sub> = (1 / K) · Σ I( IR<sup>(k)</sup> &gt; θ )</p>
+  <p>ĪR es el índice de riesgo promedio y P<sub>c</sub> es la probabilidad de que un año sea crítico, es decir, que su índice supere el umbral θ. La página muestra P<sub>c</sub> como “años críticos de cada 10”.</p>
+</section>
+
+<section>
+  <h2>6. Generador de números pseudoaleatorios</h2>
+  <p>Se usa un generador congruencial lineal mixto, X<sub>n+1</sub> = (a · X<sub>n</sub> + c) mod m, con a = 1 664 525, c = 1 013 904 223 y m = 2<sup>32</sup>, valores que cumplen las condiciones de Hull y Dobell (1962) para tener período completo. Cada día consume 15 números uniformes: 1 para la lluvia, 12 para la temperatura, 1 para la humedad y 1 para el viento.</p>
+  <p>Con la misma semilla y los mismos parámetros, la simulación da siempre exactamente el mismo resultado. La semilla usada se indica en cada resultado y en el archivo descargado.</p>
+</section>
+
+<section>
+  <h2>7. Parámetros</h2>
+  <p>Los valores de la tabla son los de referencia con los que se carga la zona inicial. Son supuestos y pueden reemplazarse por valores calibrados con datos históricos sin cambiar la estructura del modelo.</p>
+
+  <h3>Generales</h3>
+  <div class="tabla-scroll">
+    <table>
+      <thead><tr><th scope="col">Parámetro</th><th scope="col">Clave</th><th scope="col">Valor de referencia</th><th scope="col">Unidad</th></tr></thead>
+      <tbody>
+        {% for clave, d in generales.items() %}
+        <tr><td>{{ d.nombre }}</td><td>{{ clave }}</td><td>{{ d.valor|string|replace('.', ',') }}</td><td>{{ d.unidad or '—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Por época</h3>
+  <div class="tabla-scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Parámetro</th><th scope="col">Símbolo</th>{% for e in epocas %}<th scope="col">{{ e }}</th>{% endfor %}<th scope="col">Unidad</th></tr>
+      </thead>
+      <tbody>
+        {% for clave, d in epoca.items() %}
+        <tr>
+          <td>{{ d.nombre }}</td><td>{{ d.simbolo }}</td>
+          {% for v in d.valores %}<td>{{ v|string|replace('.', ',') }}</td>{% endfor %}
+          <td>{{ d.unidad or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>8. Escenarios</h2>
+  <p>La comparación de escenarios modifica la probabilidad de día seco p<sub>0</sub> de las épocas de transición y lluviosa: −0,10 para un año lluvioso y +0,10 para un año seco, con un mínimo de 0,01 y un máximo de 0,99. Todo lo demás se mantiene igual.</p>
+</section>
+
+<section>
+  <h2>9. Limitaciones</h2>
+  <div class="aviso aviso-importante">
+    <ul>
+      <li><strong>Los valores del clima son supuestos.</strong> No están calibrados con datos del SENAMHI, por lo que los resultados no representan una zona real. Con datos calibrados los indicadores cambiarán.</li>
+      <li><strong>No incluye heladas ni granizo.</strong> El modelo evalúa solo sequía y exceso de humedad; un año “favorable” aquí no significa que el cultivo esté libre de daños por heladas o granizo.</li>
+      <li><strong>No estima el rendimiento</strong> de ningún cultivo específico ni la vulnerabilidad de los productores: modela únicamente la amenaza climática.</li>
+      <li><strong>No es un pronóstico.</strong> Describe con qué frecuencia ocurren ciertas condiciones, no lo que pasará en una campaña determinada.</li>
+      <li><strong>Las variables son independientes</strong> entre sí y de un día a otro, de modo que no se reproducen rachas de días lluviosos o secos.</li>
+      <li><strong>Evapotranspiración simplificada:</strong> la demanda evaporativa no incluye la radiación solar, y el suelo se representa como un único depósito de capacidad fija.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>10. Referencias</h2>
+  <ul class="referencias">
+    <li>Allen, R. G., Pereira, L. S., Raes, D., &amp; Smith, M. (1998). <em>Crop evapotranspiration: Guidelines for computing crop water requirements</em> (FAO Irrigation and Drainage Paper 56). FAO.</li>
+    <li>Hull, T. E., &amp; Dobell, A. R. (1962). Random number generators. <em>SIAM Review, 4</em>(3), 230–254.</li>
+    <li>Richardson, C. W., &amp; Wright, D. A. (1984). <em>WGEN: A model for generating daily weather variables</em> (ARS-8). U.S. Department of Agriculture.</li>
+    <li>Zeigler, B. P. (1988). <em>Theory of modelling and simulation</em>. Robert E. Krieger Publishing.</li>
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,63 @@
+{
+  "id": "altiplano_referencia",
+  "nombre": "Altiplano de La Paz (valores de referencia)",
+  "calibrada": false,
+  "fuente": "Valores supuestos de referencia (Tablas 6 y 7 del documento). No están calibrados con datos del SENAMHI.",
+  "generales": {
+    "C": 50,
+    "p": 0.5,
+    "S0": 15,
+    "a": 3,
+    "b": 0.4,
+    "K": 1000,
+    "theta": 0.7,
+    "semilla": 2026
+  },
+  "epoca": {
+    "p0": [
+      0.95,
+      0.7,
+      0.45
+    ],
+    "aP": [
+      2,
+      2,
+      2
+    ],
+    "bP": [
+      2,
+      2.5,
+      3
+    ],
+    "muT": [
+      5.5,
+      8,
+      9
+    ],
+    "sgT": [
+      2.5,
+      2,
+      1.8
+    ],
+    "aH1": [
+      5,
+      8,
+      14
+    ],
+    "aH2": [
+      6,
+      6,
+      6
+    ],
+    "aV": [
+      2,
+      2,
+      2
+    ],
+    "bV": [
+      16,
+      14,
+      12
+    ]
+  }
+}

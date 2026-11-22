@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block contenido %}
+<section class="portada">
+  <h1>Simulador de riesgo agroclimático</h1>
+  <p class="destacado">Estima con qué frecuencia pueden presentarse días de sequía o de exceso de humedad durante la campaña agrícola de La Paz (octubre a abril), simulando miles de años posibles de clima.</p>
+  <p><a class="boton" href="{{ url_for('simulador') }}">Ir al simulador</a></p>
+</section>
+
+<div class="aviso aviso-importante" role="note">
+  <strong>Importante antes de usar los resultados</strong>
+  <ul>
+    <li>Los valores del clima son <strong>de referencia</strong>: todavía no están calibrados con datos históricos del SENAMHI. Los resultados no corresponden a una zona real.</li>
+    <li>El modelo evalúa solo <strong>sequía y exceso de humedad</strong>. <strong>No considera heladas ni granizo</strong>, que son causas importantes de pérdidas en el Altiplano.</li>
+    <li>No es un pronóstico de la campaña: describe qué tan frecuentes son ciertas condiciones, no lo que ocurrirá este año.</li>
+  </ul>
+</div>
+
+<section>
+  <h2>¿Qué permite hacer?</h2>
+  <div class="tarjetas">
+    <article class="tarjeta">
+      <h3>Ver el riesgo de la campaña</h3>
+      <p>Cuántos años de cada 10 tendrían condiciones críticas, y cuántos días de sequía, favorables y de exceso de humedad hay en una campaña promedio.</p>
+    </article>
+    <article class="tarjeta">
+      <h3>Comparar escenarios</h3>
+      <p>Qué cambia en un año más seco o más lluvioso que lo normal.</p>
+    </article>
+    <article class="tarjeta">
+      <h3>Ajustar el modelo (técnicos)</h3>
+      <p>Modificar los parámetros del suelo y del clima, repetir la simulación y descargar los resultados en una hoja de cálculo.</p>
+    </article>
+  </div>
+</section>
+
+<section>
+  <h2>¿Cómo se usa?</h2>
+  <ol class="pasos">
+    <li>Entre al <a href="{{ url_for('simulador') }}">simulador</a> y elija la zona.</li>
+    <li>Pulse <strong>Simular</strong>. El resultado aparece en unos segundos.</li>
+    <li>Lea el resumen y los gráficos. Si lo desea, compare escenarios o descargue los resultados.</li>
+    <li>Los técnicos pueden activar el <strong>modo avanzado</strong> para cambiar los parámetros del modelo.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Zonas disponibles</h2>
+  <ul class="lista-zonas">
+    {% for zona in zonas %}
+    <li>
+      <strong>{{ zona.nombre }}</strong>
+      {% if not zona.calibrada %}<span class="etiqueta">Valores de referencia</span>{% else %}<span class="etiqueta etiqueta-ok">Calibrada con datos</span>{% endif %}
+      {% if zona.fuente %}<br><small>{{ zona.fuente }}</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

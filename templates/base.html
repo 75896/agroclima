@@ -1,0 +1,37 @@
+    <!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Simulador de riesgo agroclimático · La Paz{% endblock %}</title>
+  <meta name="description" content="Simulador que estima con qué frecuencia pueden presentarse sequía o exceso de humedad en la campaña agrícola de La Paz.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+</head>
+<body>
+  <a class="salto" href="#contenido">Ir al contenido</a>
+
+  <header class="cabecera">
+    <div class="contenedor barra">
+      <a class="marca" href="{{ url_for('inicio') }}">Riesgo agroclimático <span>La Paz</span></a>
+      <nav aria-label="Principal">
+        <a href="{{ url_for('inicio') }}"{% if request.endpoint == 'inicio' %} aria-current="page"{% endif %}>Inicio</a>
+        <a href="{{ url_for('simulador') }}"{% if request.endpoint == 'simulador' %} aria-current="page"{% endif %}>Simulador</a>
+        <a href="{{ url_for('metodologia') }}"{% if request.endpoint == 'metodologia' %} aria-current="page"{% endif %}>Metodología</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" class="contenedor">
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      <p>Simulador con valores de referencia. Evalúa sequía y exceso de humedad; no considera heladas ni granizo y no es un pronóstico.
+        <a href="{{ url_for('metodologia') }}">Ver metodología y limitaciones</a>.</p>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
